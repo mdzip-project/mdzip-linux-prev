@@ -25,4 +25,11 @@ update-mime-database "$mime"
 
 # Sushi keeps running after a preview closes; stop it so the next one loads the plugin.
 pkill -f '/usr/libexec/[o]rg.gnome.NautilusPreviewer' 2>/dev/null || true
-echo "Done. Press Space on a .md or .mdz file in Files, or run: sushi FILE"
+if [ "${1:-}" = "--remove" ]; then
+    echo "Removed the MDZip preview for this user."
+    if [ -e /usr/lib/sushi/plugins-1/mdzip-preview.js ]; then
+        echo "MDZip Studio's copy, in /usr/lib/sushi/plugins-1, still previews .md and .mdz files."
+    fi
+else
+    echo "Done. Press Space on a .md or .mdz file in Files, or run: sushi FILE"
+fi
