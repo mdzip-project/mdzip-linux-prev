@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The .mdz file type, as MDZip Studio's Linux packages declare it.
+     Installed for testing on machines without Studio. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.mdzip+zip">
+    <comment>MDZip document</comment>
+    <alias type="application/vnd.mdzip"/>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.mdz"/>
+  </mime-type>
+</mime-info>

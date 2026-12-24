@@ -17,7 +17,7 @@ From Sushi's source (`plugins/Plugins.md`, `plugins/example.js`, `src/core/rende
 - **It exports** `Klass`, a widget class implementing `Renderer` (from `resource://org/gnome/NautilusPreviewer/plugin-api-1.js`, the stable API), and `contentTypes` (a list of MIME types) or `supportsContentType(type)`. It may also export `supportsFile(file)`.
 - **The renderer** is constructed with `(file, fileInfo)`, calls `markReady()` when it can be shown and `markFailed(error)` on failure, and may override `stop`, `cleanup`, `resizePolicy` and `topBarStyle`. Disconnect signal handlers in `cleanup()`, or the plugin leaks.
 - **Order:** built-in viewers load first, then the system folder, then the user folder, and a later one wins for the same exact type. So a plugin listing `text/markdown` replaces the plain-text view for Markdown.
-- **WebKit:** Sushi's own HTML viewer imports `gi://WebKit?version=6.0` (WebKitGTK 6) when it's installed, blocks remote content and sends non-web links to other apps. A plugin can use WebKit the same way. A custom URI scheme (`WebKit.WebContext.register_uri_scheme`) can serve the page and the archive's files from memory.
+- **WebKit:** Sushi's own HTML viewer imports `gi://WebKit?version=6.0` (WebKitGTK 6) when it's installed, blocks remote content and sends non-web links to other apps. A plugin can use WebKit the same way. A custom URI scheme (`WebKit.WebContext.register_uri_scheme`) can serve the page and the archive's files from memory. It must be on the plugin's own `WebKit.WebContext`: the default one carries Sushi's web-process extension, which blocks the scheme's loads (found at milestone 1).
 - **Before 51,** plugins went in `~/.local/share/sushi/viewers`, with an API that the GTK 4 port broke.
 
 ## What to build
@@ -30,7 +30,7 @@ From Sushi's source (`plugins/Plugins.md`, `plugins/example.js`, `src/core/rende
 
 ## Milestones
 
-1. **A plugin that shows a fixed page in a WebKit view** for `text/markdown` and `application/vnd.mdzip+zip`, tested in Fedora 45 (WSL).
+1. **A plugin that shows a fixed page in a WebKit view** for `text/markdown` and `application/vnd.mdzip+zip`. Done on 2026-12-24 in the Fedora 45 VM: see [milestone-1.md](milestone-1.md).
 2. **The real preview,** with tests.
 3. **Into MDZip Studio's `.deb` and `.rpm`,** on a Studio branch with Kyle's word. The packages may need a `Suggests` or `Recommends` on Sushi.
 4. **Cinnamon on Debian:** see below.
@@ -46,14 +46,17 @@ Kyle's laptop runs Debian with Cinnamon.
 
 ## Testing
 
-### In WSL on Windows (Fedora 45)
+### In a Hyper-V VM on Windows (Fedora 45)
 
-`FedoraLinux-45` in WSL has GNOME Files (Nautilus 51.2) and Sushi 51.2 installed, and WSLg shows their windows on the Windows desktop.
+The `Fedora 45 Workstation` VM on Kyle's PC has GNOME 51, Nautilus, Sushi 51 and WebKitGTK 6, and Claude reaches it over SSH. Its checkpoint restores a signed-in desktop with `~/mdzip-test-files` cloned (`git pull` it first).
 
-- Preview a file directly: `sushi /path/to/file.md`.
-- Or press Space in GNOME Files: `nautilus /path/to/folder`.
-- Install the plugin for the WSL user in `~/.local/share/sushi/plugins-1/`, then start Sushi again (`pkill -f sushi` first, as it stays running).
-- Sushi's messages, including a plugin that fails to load (`failed to load renderer`), go to the terminal it was started from.
+- Install the plugin for the VM's user with `./install.sh`, which also restarts Sushi.
+- Preview a file with `tools/preview.sh FILE`: it restarts Sushi with a debug log in `/tmp/sushi.log` and shows the plugin's lines. Or press Space in GNOME Files.
+- Sushi's messages, including a plugin that fails to load (`failed to load renderer`), go to that log.
+
+### Not in WSL
+
+WSLg can show GTK windows (with `GSK_RENDERER=cairo`), but WebKitGTK draws only the page background there, so the preview can't be checked in WSL.
 
 ### On a Linux PC
 
