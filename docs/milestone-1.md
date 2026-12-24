@@ -13,7 +13,7 @@ It works. `plugin/mdzip-preview.js` is a Sushi plugin that shows a fixed page in
 
 The page, `style.css` and `page.js` all come from memory through the `mdzip-preview:` scheme, under a random host name for each preview. Any other request gets an error, and the page's Content-Security-Policy is `default-src 'self'`. Navigation away from the preview's own pages is refused.
 
-Tested with `sushi FILE`, which uses the same D-Bus service as pressing Space in GNOME Files. Space in Files itself still needs a look on screen.
+Tested with `sushi FILE`, and by pressing Space on `export-note.mdz` in GNOME Files, which showed the same page.
 
 ## Findings
 
