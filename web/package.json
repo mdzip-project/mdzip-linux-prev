@@ -1,0 +1,18 @@
+{
+  "name": "mdz-linux-prev-web",
+  "private": true,
+  "description": "The page script of the GNOME Sushi preview: MDZip's own reading view (@mdzip/editor), bundled into one file the plugin serves from memory.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test ../test/*.test.mjs"
+  },
+  "dependencies": {
+    "@mdzip/core-js": "2.3.0",
+    "@mdzip/editor": "2.8.0",
+    "mermaid": "^12.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.7"
+  }
+}

@@ -24,14 +24,14 @@ From Sushi's source (`plugins/Plugins.md`, `plugins/example.js`, `src/core/rende
 
 1. **The page:** bundle `@mdzip/editor`'s reading view into `preview.js` (and `mermaid.min.js`) the way `mdzip-win-prev/web/build.mjs` does, so all three previews look alike and update together.
 2. **The plugin:** a `Renderer` with a `WebKit.WebView` that loads the page from a custom scheme. The scheme handler serves the page, and the archive's entries read in memory. Every other request is refused.
-   - Reading the ZIP in GJS: Gio has raw deflate (`Gio.ZlibDecompressor` with `Gio.ZlibCompressorFormat.RAW`), so a small central-directory reader is enough. Or bundle a JavaScript ZIP reader into the page and hand it the archive's bytes. Either way, validate as the Windows preview does.
+   - Reading the ZIP: the page does it. `@mdzip/editor` opens the archive's bytes in JavaScript, and `@mdzip/core-js` checks its mode and entry point first, as the Windows preview does natively (milestone 2).
    - Match the Windows preview's behaviour: document and project mode, an undefined manifest `mode` shows a message, a Markdown file's relative images come from its folder, the eye and # toolbar, the archive's file list, light or dark with the system.
 3. **Packaging:** a `make install` or script that puts the plugin and its page in `/usr/lib/sushi/plugins-1/` (or the user folder). Then Studio's `.deb` and `.rpm` include it, at milestone 3.
 
 ## Milestones
 
 1. **A plugin that shows a fixed page in a WebKit view** for `text/markdown` and `application/vnd.mdzip+zip`. Done on 2026-12-24 in the Fedora 45 VM: see [milestone-1.md](milestone-1.md).
-2. **The real preview,** with tests.
+2. **The real preview,** with tests. Done on 2026-12-24 in the Fedora 45 VM: see [milestone-2.md](milestone-2.md).
 3. **Into MDZip Studio's `.deb` and `.rpm`,** on a Studio branch with Kyle's word. The packages may need a `Suggests` or `Recommends` on Sushi.
 4. **Cinnamon on Debian:** see below.
 5. **Documentation:** this README, Studio's changelog and mdzip.org's Studio pages.
