@@ -1,0 +1,2 @@
+@mdzip/editor 2.8.0
+mermaid 12.4.1

@@ -2,16 +2,23 @@
 
 MDZip previewer for Linux: a plugin for GNOME's previewer, **Sushi**, that shows `.mdz` and Markdown files when you press Space in GNOME Files.
 
-**Status: not started.** This repository holds the plan; there's no code yet.
+**Status: working, not yet shipped.** The plugin previews `.mdz` and Markdown files on GNOME 51 (tested on Fedora 45). Next it goes into MDZip Studio's `.deb` and `.rpm`.
 
-## What it will be
+To try it on GNOME 51 or later, from this folder:
+
+```sh
+./install.sh            # for this user; restarts Sushi
+./install.sh --remove   # take it out again
+```
+
+## What it is
 
 The Linux counterpart of [mdzip-win-prev](https://github.com/mdzip-project/mdzip-win-prev) (File Explorer) and [mdzip-mac-prev](https://github.com/mdzip-project/mdzip-mac-prev) (Quick Look).
 
-- **A Sushi plugin:** one JavaScript (GJS) module, using the plugin API that Sushi 51 (GNOME 51) introduced. It previews `.mdz` (document and project mode) and plain Markdown (`text/markdown`, which it takes over from Sushi's plain-text view).
+- **A Sushi plugin:** a JavaScript (GJS) module and its folder, using the plugin API that Sushi 51 (GNOME 51) introduced. It previews `.mdz` (document and project mode) and plain Markdown (`text/markdown`, which it takes over from Sushi's plain-text view).
 - **The same reading view as MDZip Studio:** [`@mdzip/editor`](https://www.npmjs.com/package/@mdzip/editor), shown in a WebKitGTK web view, as the Windows preview does in WebView2.
 - **Archives are read in memory** and served to the web view from memory. Nothing is extracted to a temporary folder, and a document can't reach the network.
-- **Shipped in MDZip Studio's `.deb` and `.rpm`,** in `/usr/lib/sushi/plugins-1/`. They already register `.mdz`'s MIME type, `application/vnd.mdzip+zip`. The AppImage can't install system files, so it can't include the plugin; installing it for one user, in `~/.local/share/sushi/plugins-1/`, also works.
+- **To ship in MDZip Studio's `.deb` and `.rpm`,** in `/usr/lib/sushi/plugins-1/`. They already register `.mdz`'s MIME type, `application/vnd.mdzip+zip`. The AppImage can't install system files, so it can't include the plugin; installing it for one user, in `~/.local/share/sushi/plugins-1/`, also works.
 
 ## Where it works
 
@@ -25,7 +32,8 @@ The Linux counterpart of [mdzip-win-prev](https://github.com/mdzip-project/mdzip
 
 ## Documents
 
-- [docs/brief.md](docs/brief.md): the plan, what's known so far, and how to test, in WSL on Windows or on a Linux PC.
+- [docs/brief.md](docs/brief.md): the plan, what's known so far, and how to test, in a VM or on a Linux PC.
+- [docs/milestone-1.md](docs/milestone-1.md) and [docs/milestone-2.md](docs/milestone-2.md): what was built and tested, and what was found.
 
 ## License
 
