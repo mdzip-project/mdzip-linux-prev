@@ -33,14 +33,15 @@ From Sushi's source (`plugins/Plugins.md`, `plugins/example.js`, `src/core/rende
 1. **A plugin that shows a fixed page in a WebKit view** for `text/markdown` and `application/vnd.mdzip+zip`. Done on 2026-12-24 in the Fedora 45 VM: see [milestone-1.md](milestone-1.md).
 2. **The real preview,** with tests. Done on 2026-12-24 in the Fedora 45 VM: see [milestone-2.md](milestone-2.md).
 3. **Into MDZip Studio's `.deb` and `.rpm`.** Merged into Studio on 2026-12-24, for the release after 1.11.0: see [milestone-3.md](milestone-3.md).
-4. **Cinnamon on Debian:** see below.
+4. **Cinnamon:** a nemo-preview viewer. Built and tested on 2026-12-24 in a Linux Mint 27 VM: see [milestone-4.md](milestone-4.md). Debian with Cinnamon isn't checked yet.
 5. **Documentation:** this README, Studio's changelog and mdzip.org's Studio pages.
 
 ## Cinnamon
 
 Kyle's laptop runs Debian with Cinnamon.
 
-- **Nemo doesn't call Sushi.** On Space it opens `nemo-preview`, Linux Mint's own previewer, if it's installed. Debian doesn't package `nemo-preview`. It has a fixed list of file types and no plugin API.
+- **Nemo doesn't call Sushi.** On Space it opens `nemo-preview`, Linux Mint's own previewer, if it's installed. Debian doesn't package `nemo-preview` (not rechecked).
+- **nemo-preview takes viewers.** It runs every file in `/usr/share/nemo-preview/js/viewers/` at start, and each registers its content types. That's how the MDZip viewer gets in (milestone 4). It isn't a documented plugin API, so a nemo-preview update could change it.
 - **Sushi can still run there.** It's a D-Bus service (`org.gnome.NautilusPreviewer`), and the `sushi` command previews any file. A Nemo action (a `.nemo_action` file in `~/.local/share/nemo/actions/`) can add **Preview** to the right-click menu for `.mdz` and Markdown files.
 - **Debian's Sushi** (Debian 2026-12): trixie (13) has 46.0, forky (testing) 50.0, sid 51.2. The plugin needs 51, so on trixie this waits for a newer Sushi, or the older API.
 
@@ -53,6 +54,13 @@ The `Fedora 45 Workstation` VM on Kyle's PC has GNOME 51, Nautilus, Sushi 51 and
 - Install the plugin for the VM's user with `./install.sh`, which also restarts Sushi.
 - Preview a file with `tools/preview.sh FILE`: it restarts Sushi with a debug log in `/tmp/sushi.log` and shows the plugin's lines. Or press Space in GNOME Files.
 - Sushi's messages, including a plugin that fails to load (`failed to load renderer`), go to that log.
+
+### In a Hyper-V VM on Windows (Linux Mint 27)
+
+The `Linux Mint 27 Cinnamon` VM has Cinnamon, Nemo, nemo-preview and WebKit2GTK 4.1, and Claude reaches it over SSH. Its checkpoint has `~/mdzip-test-files` cloned.
+
+- Install the viewer with `./install.sh --nemo`.
+- Preview a file with `tools/preview.sh`'s counterpart, `tools/nemo-preview.sh FILE` (`SHOT=/tmp/x.png` for a screenshot). Or press Space in Nemo.
 
 ### Not in WSL
 
