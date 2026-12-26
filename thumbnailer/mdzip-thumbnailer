@@ -1,0 +1,331 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: Apache-2.0
+"""Thumbnails for .mdz files, for GNOME Files, Nemo, Thunar and other file
+managers that read /usr/share/thumbnailers.
+
+    mdzip-thumbnailer -s SIZE INPUT OUTPUT.png
+
+A page with the document's title and its author (or, in project mode, how many
+pages it has), and MDZip's file icon in a corner. When the manifest names a
+cover image, the cover fills the page and the title goes in a strip along its
+bottom. Everything is read from the archive in memory: nothing is extracted,
+and the only file written is the thumbnail.
+"""
+
+import io
+import json
+import math
+import os
+import posixpath
+import re
+import sys
+import zipfile
+
+import gi
+
+gi.require_version('GdkPixbuf', '2.0')
+gi.require_version('Pango', '1.0')
+gi.require_version('PangoCairo', '1.0')
+import cairo  # noqa: E402
+
+# PangoCairo draws on pycairo's contexts through python3-gi-cairo, which
+# Ubuntu doesn't install by default (Studio's .deb recommends it). Without it,
+# text is drawn with cairo's own simple text API instead.
+try:
+    gi.require_foreign('cairo')
+    PANGO = True
+except ImportError:
+    PANGO = False
+from gi.repository import GdkPixbuf, Pango, PangoCairo  # noqa: E402
+
+MAX_TEXT = 1024 * 1024          # manifest.json, the entry point's start
+MAX_COVER = 20 * 1024 * 1024    # the cover image
+SUPPORT = {'readme', 'agents', 'license', 'changelog', 'contributing'}
+MARKDOWN = ('.md', '.markdown')
+ICON_DIRS = ['/usr/share/icons/hicolor/{0}x{0}/mimetypes/application-vnd.mdzip+zip.png',
+             os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons', '{0}x{0}.png')]
+ICON_SIZES = [16, 24, 32, 48, 64, 128, 256]
+
+PAGE = (1, 1, 1)
+EDGE = (0, 0, 0, 0.3)
+INK = (0.17, 0.17, 0.17)
+MUTED = (0.37, 0.37, 0.37)
+RULE = (0.82, 0.82, 0.82)
+
+
+def read_capped(archive, name, cap):
+    info = archive.getinfo(name)
+    if info.file_size > cap:
+        return None
+    with archive.open(info) as entry:
+        data = entry.read(cap + 1)
+    return data if len(data) <= cap else None
+
+
+def is_markdown(name):
+    return name.lower().endswith(MARKDOWN)
+
+
+def is_support(name):
+    stem, _ = posixpath.splitext(name)
+    return '/' not in name and stem.lower() in SUPPORT
+
+
+def entry_point(names, manifest):
+    """The primary Markdown file: the manifest's, index.md, or the only one."""
+    declared = manifest.get('entryPoint')
+    if isinstance(declared, str):
+        return declared if declared in names else None
+    if 'index.md' in names:
+        return 'index.md'
+    root = [n for n in names if '/' not in n and is_markdown(n) and not is_support(n)]
+    if len(root) == 1:
+        return root[0]
+    readme = [n for n in names if n.lower() == 'readme.md']
+    return readme[0] if len(root) == 0 and readme else None
+
+
+def first_heading(text):
+    in_fence = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(('```', '~~~')):
+            in_fence = not in_fence
+        elif not in_fence:
+            match = re.match(r' {0,3}#\s+(.+?)\s*#*\s*$', line)
+            if match:
+                return re.sub(r'[*_`]', '', match.group(1)).strip()
+    return None
+
+
+def author_name(value):
+    if isinstance(value, str):
+        return value.strip() or None
+    if isinstance(value, dict):
+        return author_name(value.get('name'))
+    if isinstance(value, list):
+        names = [n for n in (author_name(v) for v in value) if n]
+        return ', '.join(names) or None
+    return None
+
+
+def describe(path):
+    """Title, a line of metadata, and the cover image's bytes (or None)."""
+    fallback = os.path.splitext(os.path.basename(path))[0]
+    with zipfile.ZipFile(path) as archive:
+        names = [n for n in archive.namelist() if not n.endswith('/')]
+        manifest = {}
+        if 'manifest.json' in names:
+            try:
+                data = read_capped(archive, 'manifest.json', MAX_TEXT)
+                parsed = json.loads(data.decode('utf-8')) if data else {}
+                manifest = parsed if isinstance(parsed, dict) else {}
+            except (ValueError, UnicodeDecodeError):
+                manifest = {}
+        title = manifest.get('title') if isinstance(manifest.get('title'), str) else None
+        if not title or not title.strip():
+            entry = entry_point(names, manifest)
+            if entry:
+                data = read_capped(archive, entry, MAX_TEXT)
+                title = first_heading(data.decode('utf-8', 'replace')) if data else None
+        meta = author_name(manifest.get('author'))
+        if manifest.get('mode') == 'project':
+            pages = sum(1 for n in names if is_markdown(n) and not is_support(n))
+            count = f'{pages} page' if pages == 1 else f'{pages} pages'
+            meta = f'{meta} · {count}' if meta else count
+        cover = None
+        declared = manifest.get('cover')
+        if isinstance(declared, str) and declared in names:
+            cover = read_capped(archive, declared, MAX_COVER)
+    return (title or fallback).strip(), meta, cover
+
+
+def load_pixbuf(data):
+    loader = GdkPixbuf.PixbufLoader()
+    try:
+        loader.write(data)
+        loader.close()
+    except Exception:  # not an image this system can read
+        return None
+    return loader.get_pixbuf()
+
+
+def icon_pixbuf(size):
+    want = next((s for s in ICON_SIZES if s >= size), ICON_SIZES[-1])
+    for pattern in ICON_DIRS:
+        for candidate in [want] + [s for s in reversed(ICON_SIZES) if s != want]:
+            file = pattern.format(candidate)
+            if os.path.exists(file):
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file(file)
+                return pixbuf.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+    return None
+
+
+def draw_pixbuf(cr, pixbuf, x, y):
+    # Through PNG, so it needs neither GTK's Gdk nor pixel-format juggling.
+    ok, data = pixbuf.save_to_bufferv('png', [], [])
+    if ok:
+        cr.set_source_surface(cairo.ImageSurface.create_from_png(io.BytesIO(data)), x, y)
+        cr.paint()
+
+
+def rounded(cr, x, y, w, h, r):
+    cr.new_sub_path()
+    cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+    cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+    cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+    cr.close_path()
+
+
+def simple_text(cr, value, x, y, width, px, weight, color, lines):
+    """text() without Pango: cairo's own text API, wrapped by words here."""
+    bold = cairo.FONT_WEIGHT_BOLD if weight >= Pango.Weight.SEMIBOLD else cairo.FONT_WEIGHT_NORMAL
+    cr.select_font_face('Sans', cairo.FONT_SLANT_NORMAL, bold)
+    cr.set_font_size(px)
+    fits = lambda candidate: cr.text_extents(candidate).x_advance <= width
+    rows, words = [], value.split()
+    while words and len(rows) < lines:
+        row = words.pop(0)
+        if not fits(row):  # one word too long for the line: break it
+            cut = len(row) - 1
+            while cut > 1 and not fits(row[:cut]):
+                cut -= 1
+            words.insert(0, row[cut:])
+            row = row[:cut]
+        while words and fits(f'{row} {words[0]}'):
+            row = f'{row} {words.pop(0)}'
+        rows.append(row)
+    if words and rows:
+        last = rows[-1]
+        while last and not fits(last + '…'):
+            last = last[:-1]
+        rows[-1] = last.rstrip() + '…'
+    ascent, descent, line_height = cr.font_extents()[:3]
+    cr.set_source_rgb(*color)
+    for index, row in enumerate(rows):
+        cr.move_to(x, y + ascent + index * line_height)
+        cr.show_text(row)
+    cr.new_path()
+    return len(rows) * line_height
+
+
+def text(cr, value, x, y, width, px, weight, color, lines):
+    """Wrapped text, at most `lines` lines; returns its height."""
+    if not PANGO:
+        return simple_text(cr, value, x, y, width, px, weight, color, lines)
+    layout = PangoCairo.create_layout(cr)
+    font = Pango.FontDescription.from_string('Sans')
+    font.set_absolute_size(px * Pango.SCALE)
+    font.set_weight(weight)
+    layout.set_font_description(font)
+    layout.set_width(int(width * Pango.SCALE))
+    layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    layout.set_ellipsize(Pango.EllipsizeMode.END)
+    layout.set_height(-lines)
+    layout.set_text(value, -1)
+    cr.set_source_rgb(*color)
+    cr.move_to(x, y)
+    PangoCairo.show_layout(cr, layout)
+    cr.new_path()
+    return layout.get_pixel_size()[1]
+
+
+def render(size, title, meta, cover):
+    height = size
+    width = max(int(round(size * 0.78)), 1)
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+    cr = cairo.Context(surface)
+    radius = max(size * 0.03, 1)
+    rounded(cr, 0.5, 0.5, width - 1, height - 1, radius)
+    cr.save()
+    cr.clip_preserve()
+    cr.set_source_rgb(*PAGE)
+    cr.fill()
+
+    pad = size * 0.1
+    inner = width - 2 * pad
+    small = size < 96
+    title_px = size * (0.13 if small else 0.1)
+    meta_px = size * 0.075
+    picture = load_pixbuf(cover) if cover else None
+    mark = max(int(size * 0.2), 12)
+
+    if picture:
+        # The cover fills the page, cropped to it.
+        scale = max(width / picture.get_width(), height / picture.get_height())
+        w, h = picture.get_width() * scale, picture.get_height() * scale
+        scaled = picture.scale_simple(max(int(w), 1), max(int(h), 1), GdkPixbuf.InterpType.BILINEAR)
+        draw_pixbuf(cr, scaled, (width - w) / 2, (height - h) / 2)
+        # The title, in a strip along the bottom.
+        strip_pad = size * 0.06
+        layout_lines = 2
+        probe = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))
+        title_h = text(probe, title, 0, 0, width - 2 * strip_pad, title_px * 0.9, Pango.Weight.SEMIBOLD, INK, layout_lines)
+        meta_h = text(probe, meta, 0, 0, width - 2 * strip_pad, meta_px, Pango.Weight.NORMAL, MUTED, 1) if meta and not small else 0
+        strip = title_h + meta_h + strip_pad * 2
+        cr.rectangle(0, height - strip, width, strip)
+        cr.set_source_rgba(1, 1, 1, 0.92)
+        cr.fill()
+        y = height - strip + strip_pad
+        y += text(cr, title, strip_pad, y, width - 2 * strip_pad, title_px * 0.9, Pango.Weight.SEMIBOLD, INK, layout_lines)
+        if meta_h:
+            text(cr, meta, strip_pad, y, width - 2 * strip_pad, meta_px, Pango.Weight.NORMAL, MUTED, 1)
+        mark_x, mark_y = width - mark - size * 0.05, size * 0.05
+        rounded(cr, mark_x - 2, mark_y - 2, mark + 4, mark + 4, max(size * 0.03, 1))
+        cr.set_source_rgba(1, 1, 1, 0.92)
+        cr.fill()
+    else:
+        y = pad
+        y += text(cr, title, pad, y, inner, title_px, Pango.Weight.SEMIBOLD, INK, 2 if small else 3)
+        if meta and not small:
+            y += size * 0.03
+            y += text(cr, meta, pad, y, inner, meta_px, Pango.Weight.NORMAL, MUTED, 1)
+        # A few lines of "text" below, where there's room.
+        y += size * 0.09
+        bottom = height - mark - size * 0.1
+        bar = max(size * 0.025, 1)
+        step = size * 0.07
+        line = 0
+        cr.set_source_rgb(*RULE)
+        while not small and y + bar <= bottom and line < 6:
+            cr.rectangle(pad, y, inner * (0.7 if line % 3 == 2 else 1), bar)
+            cr.fill()
+            y += step
+            line += 1
+        mark_x, mark_y = width - mark - size * 0.06, height - mark - size * 0.06
+
+    icon = icon_pixbuf(mark)
+    if icon:
+        draw_pixbuf(cr, icon, mark_x, mark_y)
+    cr.restore()
+
+    rounded(cr, 0.5, 0.5, width - 1, height - 1, radius)
+    cr.set_source_rgba(*EDGE)
+    cr.set_line_width(1)
+    cr.stroke()
+    return surface
+
+
+def main(argv):
+    size = 128
+    args = list(argv)
+    if len(args) >= 2 and args[0] == '-s':
+        size = int(args[1])
+        args = args[2:]
+    if len(args) != 2:
+        print(__doc__.strip().splitlines()[3].strip(), file=sys.stderr)
+        return 2
+    source, output = args
+    size = min(max(size, 16), 1024)
+    try:
+        title, meta, cover = describe(source)
+    except (zipfile.BadZipFile, OSError, KeyError) as error:
+        print(f'mdzip-thumbnailer: {source}: {error}', file=sys.stderr)
+        return 1
+    render(size, title, meta, cover).write_to_png(output)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
