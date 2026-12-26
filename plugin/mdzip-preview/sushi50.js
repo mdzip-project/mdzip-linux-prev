@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // MDZip preview for Sushi 50 and earlier (GTK 3), as on Ubuntu 26.04 and
-// Debian 13. Sushi 51 and later use the plugin in ../plugin instead.
+// Debian 13. Sushi 51 and later use the plugin, ../mdzip-preview.js, instead;
+// they load only the .js files directly in plugins-1, so not this one.
 //
 // These Sushi versions load extra viewers only from the user's own
 // ~/.local/share/sushi/viewers/ folder: each module there exports the content
 // types it shows (mimeTypes) and a widget class (Klass) that Sushi creates for
-// each file. This one shows a .mdz archive or a Markdown file in MDZip's own
-// reading view, served from memory by host.js. Nothing is extracted or written
-// to disk.
-//
-// The shared files are the Sushi 51 plugin's, which Studio's packages install
-// in SHARED below.
+// each file. The small mdzip.js there (sushi-viewers/ in mdzip-linux-prev), put
+// there by MDZip Studio's Turn On or by install.sh, loads this one. It shows a .mdz archive or a
+// Markdown file in MDZip's own reading view, served from memory by host.js.
+// Nothing is extracted or written to disk.
 
 imports.gi.versions.Gtk = '3.0';
 imports.gi.versions.WebKit2 = '4.1';
@@ -20,12 +19,19 @@ const {Gio, GLib, GObject, Gtk} = imports.gi;
 
 const Renderer = imports.ui.renderer;
 
-const SHARED = GLib.getenv('MDZIP_PREVIEW_SHARED') || '/usr/lib/sushi/plugins-1/mdzip-preview';
+// This folder: the user's copy from install.sh, else the packages' copy.
+const SHARED = [
+    GLib.build_filenamev([GLib.get_user_data_dir(), 'sushi', 'plugins-1', 'mdzip-preview']),
+    '/usr/lib/sushi/plugins-1/mdzip-preview',
+].find(folder => GLib.file_test(`${folder}/host.js`, GLib.FileTest.EXISTS));
 
 let WebKit = null, Soup = null;
 try {
-    WebKit = imports.gi.WebKit2;
-    Soup = imports.gi.Soup;
+    // Without the shared files (MDZip Studio uninstalled), no types either.
+    if (SHARED) {
+        WebKit = imports.gi.WebKit2;
+        Soup = imports.gi.Soup;
+    }
 } catch (e) {
     // Without WebKit2GTK 4.1 the viewer registers no types, and Sushi keeps
     // its own viewers.
