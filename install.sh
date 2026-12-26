@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install the MDZip preview, then restart the previewer.
-# Usage: ./install.sh                  the Sushi plugin (GNOME Files), for this user
+# Usage: ./install.sh                  the Sushi plugin (GNOME Files), for this user;
+#                                      with Sushi 50 or earlier, its viewer too
 #        ./install.sh --remove         uninstall it
 #        ./install.sh --nemo           the nemo-preview viewer (Nemo, on Cinnamon)
 #        ./install.sh --nemo --remove  uninstall it
@@ -49,13 +50,17 @@ else
     if $remove; then
         rm -f "$plugins/mdzip-preview.js"
         rm -rf "$plugins/mdzip-preview"
+        rm -f "$data/sushi/viewers/mdzip.js"
     else
         mkdir -p "$plugins/mdzip-preview"
         # Sushi loads every .js file directly in plugins-1, so the page's scripts
         # and the plugin's own modules go in the mdzip-preview folder beside it.
         cp "$here/plugin/mdzip-preview.js" "$plugins/"
         cp "$shared/core.js" "$shared/host.js" "$shared/preview.js" \
-           "$shared/mermaid.min.js" "$plugins/mdzip-preview/"
+           "$shared/mermaid.min.js" "$shared/sushi50.js" "$plugins/mdzip-preview/"
+        # Sushi 50 and earlier read viewers only from here; Sushi 51 ignores it.
+        mkdir -p "$data/sushi/viewers"
+        cp "$here/sushi-viewers/mdzip.js" "$data/sushi/viewers/"
     fi
 fi
 

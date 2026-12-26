@@ -30,7 +30,7 @@ The Linux counterpart of [mdzip-win-prev](https://github.com/mdzip-project/mdzip
 | Desktop | Previewer | Works? |
 |---|---|---|
 | GNOME 51 or later (Fedora 45, Debian sid, and others as they reach GNOME 51) | Sushi 51 or later, Space in GNOME Files | Yes, the target |
-| GNOME 50 and earlier (Ubuntu 26.04 LTS, Debian 13 and forky today) | Sushi 50 or earlier, whose older plugin API (`~/.local/share/sushi/viewers`) the GTK 4 port replaced | Not at first; maybe later |
+| GNOME 50 and earlier (Ubuntu 26.04 LTS, Debian 13 and forky today) | Sushi 50 or earlier, which reads viewers only from each user's `~/.local/share/sushi/viewers` | Yes, once turned on for the user: `plugin/mdzip-preview/sushi50.js`, loaded by `sushi-viewers/mdzip.js` there (Studio's Turn On, or `install.sh`). Tested on Ubuntu 26.04.1, Sushi 50.0 |
 | Cinnamon, on Linux Mint (27 tested) | Nemo opens Mint's `nemo-preview` on Space, which runs every viewer script in its viewers folder | Yes, with the Nemo viewer |
 | Cinnamon, on Debian | Nemo opens `nemo-preview` on Space if it's installed; Sushi can be installed, but Nemo doesn't open it | Not checked; see [docs/brief.md](docs/brief.md) |
 | Mint 27's preview pane in Nemo (F7) | Shows pictures, video, thumbnails and icons, with no way to add a viewer | No |
