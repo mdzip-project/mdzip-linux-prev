@@ -43,6 +43,27 @@ const getHost = () => {
     return hostPromise;
 };
 
+/**
+ * The desktop's own light or dark choice. nemo-preview always asks GTK for its
+ * dark theme, so the web view would report dark to the page on a light
+ * desktop. Mint's Appearance setting (org.x.apps.portal) comes first; with
+ * that at its default, a theme whose name says Dark (Mint-Y-Dark-Aqua, say)
+ * means dark.
+ * @returns {'light'|'dark'}
+ */
+const desktopColorScheme = () => {
+    const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.x.apps.portal', true);
+    if (schema?.has_key('color-scheme')) {
+        const choice = new Gio.Settings({settings_schema: schema}).get_string('color-scheme');
+        if (choice === 'prefer-dark')
+            return 'dark';
+        if (choice === 'prefer-light')
+            return 'light';
+    }
+    const theme = Gtk.Settings.get_default()?.gtk_theme_name ?? '';
+    return /dark/i.test(theme) ? 'dark' : 'light';
+};
+
 /** @param {string} uri */
 const openExternally = uri => {
     Gio.AppInfo.launch_default_for_uri_async(uri, null, null, (_source, result) => {
@@ -79,7 +100,7 @@ MdzipRenderer.prototype = {
         getHost().then(host => {
             if (cancellable.is_cancelled())
                 return;
-            const session = new host.Session();
+            const session = new host.Session({colorScheme: desktopColorScheme()});
             const webView = host.newWebView();
             this._session = session;
             this._webView = webView;
