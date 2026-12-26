@@ -152,7 +152,11 @@ function fail(message) {
 }
 
 async function main() {
-  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  // The previewer may set the scheme (nemo-preview, which always asks GTK for
+  // its dark theme); otherwise it's the web view's, which follows the desktop.
+  const dark = config.colorScheme
+    ? config.colorScheme === 'dark'
+    : window.matchMedia('(prefers-color-scheme: dark)').matches;
   const view = new MdzipWorkspaceView(document.getElementById('mdz-preview-host'), {
     markdownExtensions: [mdzipMermaidExtension({ theme: 'auto', loadMermaid }), htmlImageLayout, relativeImages],
     controls: {

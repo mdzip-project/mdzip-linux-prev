@@ -208,23 +208,41 @@ const MESSAGE_STYLE = [
     ' h2 { color: #f87171; } p { color: #c0c0c0; } }',
 ].join('');
 
+const DARK_QUERY = '@media (prefers-color-scheme: dark)';
+
+/**
+ * A page's styles and color-scheme meta value, following the web view's
+ * light or dark setting, or a scheme the previewer chose. nemo-preview
+ * always asks GTK for its dark theme, which the web view then reports to the
+ * page whatever the desktop's own choice is.
+ * @param {string} style
+ * @param {'light'|'dark'|undefined} colorScheme
+ */
+function schemed(style, colorScheme) {
+    if (colorScheme !== 'light' && colorScheme !== 'dark')
+        return {style, meta: 'light dark'};
+    return {style: style.split(DARK_QUERY).join(colorScheme === 'dark' ? '@media all' : '@media not all'), meta: colorScheme};
+}
+
 /**
  * The page the reading view runs in, as on Windows. preview.js reads its
  * settings from the JSON block (a data block, never run).
  * @param {string} title
- * @param {{file: string, fileName: string, mermaid: string}} config
+ * @param {{file: string, fileName: string, mermaid: string, colorScheme?: 'light'|'dark'}} config
+ *   colorScheme, when set, replaces the web view's own light or dark setting
  * @param {string} scriptUrl
  */
 export function shellHtml(title, config, scriptUrl) {
+    const {style, meta} = schemed(SHELL_STYLE, config.colorScheme);
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="${meta}">
   <title>${encode(title)}</title>
   <style>
-    ${SHELL_STYLE}
+    ${style}
   </style>
   <script id="mdz-preview-config" type="application/json">${scriptSafeJson(config)}</script>
   <script src="${encode(scriptUrl)}" defer></script>
@@ -240,9 +258,11 @@ export function shellHtml(title, config, scriptUrl) {
 
 /** A short page for an error or informational message.
  *  @param {string} heading
- *  @param {string} detail */
-export function messageHtml(heading, detail) {
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>${MESSAGE_STYLE}</style></head><body><h2>${encode(heading)}</h2><p>${encode(detail)}</p></body></html>`;
+ *  @param {string} detail
+ *  @param {'light'|'dark'} [colorScheme] as in shellHtml */
+export function messageHtml(heading, detail, colorScheme) {
+    const {style, meta} = schemed(MESSAGE_STYLE, colorScheme);
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="${meta}"><style>${style}</style></head><body><h2>${encode(heading)}</h2><p>${encode(detail)}</p></body></html>`;
 }
 
 /** The message for a file over a size limit.
