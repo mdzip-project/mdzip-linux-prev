@@ -8,6 +8,7 @@
 // both), and archiveProblem, the archive check Windows makes natively.
 import { MdzipWorkspaceView } from '@mdzip/editor';
 import { mdzipMermaidExtension } from '@mdzip/editor/mermaid';
+import { installLinkHint } from './link-hint.mjs';
 import { MdzArchiveCore } from '@mdzip/core-js';
 
 const config = JSON.parse(document.getElementById('mdz-preview-config').textContent);
@@ -210,4 +211,5 @@ async function main() {
   document.getElementById('mdz-preview-loading')?.remove();
 }
 
+installLinkHint();
 main();
