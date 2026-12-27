@@ -104,3 +104,13 @@ test('the policy allows nothing from outside the preview', () => {
 test('size messages', () => {
     assert.equal(core.tooLargeMessage(core.MAX_MDZ_BYTES), 'This file is larger than 128 MB, too large to preview.');
 });
+
+test('a set colour scheme replaces the web view\'s', () => {
+    const follows = core.shellHtml('t', {}, 's.js');
+    assert.ok(follows.includes('content="light dark"') && follows.includes('@media (prefers-color-scheme: dark)'));
+    const light = core.shellHtml('t', {colorScheme: 'light'}, 's.js');
+    assert.ok(light.includes('content="light"') && !light.includes('prefers-color-scheme') && light.includes('@media not all'));
+    const dark = core.messageHtml('h', 'd', 'dark');
+    assert.ok(dark.includes('content="dark"') && dark.includes('@media all {') && !dark.includes('prefers-color-scheme'));
+    assert.ok(core.messageHtml('h', 'd').includes('content="light dark"'));
+});

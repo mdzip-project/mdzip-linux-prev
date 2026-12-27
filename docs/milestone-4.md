@@ -33,7 +33,7 @@ Not checked: clicking a web link, Space on a Markdown file with the full viewer,
 
 ## Findings
 
-- **The preview is always dark.** nemo-preview always uses the dark GTK theme, and the page follows it, as nemo-preview's own text viewer does.
+- **Light or dark follows the desktop, not nemo-preview.** nemo-preview always asks GTK for its dark theme, so WebKit tells the page the desktop is dark. The viewer reads the desktop's own choice instead: Mint's Appearance setting (`org.x.apps.portal color-scheme`), or, with that at its default, whether the GTK theme's name says Dark. It passes that to the page. Checked on Mint 27 both ways. (Until 2026-12-25 the preview was always dark.)
 - **The `.mdz` type has to be registered.** Without Studio, Mint sees an `.mdz` as `application/zip`. Studio's packages install the type.
 - **Starting `nemo-preview-start` directly** loads no viewer: the module paths come from `/usr/bin/nemo-preview`.
 - **Mint 27's preview pane in Nemo (F7)** is a different thing: it shows pictures, video, thumbnails and icons, and has no way to add a viewer. An `.mdz` there would need a thumbnailer.

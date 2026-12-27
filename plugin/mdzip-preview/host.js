@@ -55,9 +55,10 @@ const readCapped = async (file, max, cancellable) => {
  * @param {string} contentType
  * @param {string} origin
  * @param {Gio.Cancellable|null} cancellable
+ * @param {'light'|'dark'|null} colorScheme the page's scheme, or null to follow the web view
  * @returns {Promise<Preview>}
  */
-const makePreview = async (file, contentType, origin, cancellable) => {
+const makePreview = async (file, contentType, origin, cancellable, colorScheme) => {
     const fileName = file.get_basename() ?? '';
     const isMdz = Gio.content_type_is_a(contentType, 'application/vnd.mdzip+zip') ||
         contentType === 'application/vnd.mdzip' || /\.mdz$/i.test(fileName);
@@ -73,6 +74,7 @@ const makePreview = async (file, contentType, origin, cancellable) => {
             file: origin + core.FILE_PATH,
             fileName: name,
             mermaid: origin + core.APP_PREFIX + core.MERMAID_SCRIPT,
+            ...(colorScheme ? {colorScheme} : {}),
         };
         return {
             documentPath,
@@ -85,7 +87,7 @@ const makePreview = async (file, contentType, origin, cancellable) => {
             throw error;
         return {
             documentPath: '/message.html',
-            html: htmlBytes(core.messageHtml('Preview unavailable', error.message)),
+            html: htmlBytes(core.messageHtml('Preview unavailable', error.message, colorScheme ?? undefined)),
             file: null,
             hasFolder: false,
         };
@@ -183,7 +185,11 @@ export function createHost({WebKit, Soup, scriptFolder}) {
 
     /** One preview shown in one web view. */
     class Session {
-        constructor() {
+        /** @param {{colorScheme?: 'light'|'dark'|null}} [options] colorScheme
+         *  sets the page's light or dark scheme; without it the page follows
+         *  the web view, which follows GTK. */
+        constructor({colorScheme = null} = {}) {
+            this.colorScheme = colorScheme;
             this.host = GLib.uuid_string_random();
             this.origin = `${core.SCHEME}://${this.host}`;
             this.documentPath = null;
@@ -195,7 +201,7 @@ export function createHost({WebKit, Soup, scriptFolder}) {
          *  @param {string} contentType
          *  @param {Gio.Cancellable|null} cancellable */
         async load(webView, file, contentType, cancellable) {
-            const preview = await makePreview(file, contentType, this.origin, cancellable);
+            const preview = await makePreview(file, contentType, this.origin, cancellable, this.colorScheme);
             previews.set(this.host, preview);
             this.documentPath = preview.documentPath;
             webView.load_uri(this.origin + core.escapePath(preview.documentPath));
