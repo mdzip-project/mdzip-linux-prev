@@ -59,6 +59,11 @@ test('navigation', () => {
         [`${page}#section`, true, 'allow'],
         [`${ORIGIN}/home/kyle/My%20notes/b.md`, true, 'block'],
         [`${ORIGIN}/.mdzip-preview/file`, true, 'block'],
+        [`${ORIGIN}/.mdzip-preview/open-in-studio`, true, 'studio'],
+        [`${ORIGIN}/.mdzip-preview/save-web-images-in-studio`, true, 'studio-save-web-images'],
+        [`${ORIGIN}/.mdzip-preview/open-in-studio`, false, 'block'],
+        [`${ORIGIN}/.mdzip-preview/open-in-studio?x`, true, 'block'],
+        [`${core.SCHEME}://another/.mdzip-preview/open-in-studio`, true, 'block'],
         ['https://mdzip.org/', true, 'external'],
         ['http://example.com/a?b', true, 'external'],
         ['mailto:someone@example.com', true, 'external'],
@@ -70,6 +75,11 @@ test('navigation', () => {
     ];
     for (const [uri, userInitiated, expected] of cases)
         assert.equal(core.decideNavigation(uri, {...context, userInitiated}), expected, uri);
+});
+
+test("Studio's launcher command gets the option before the file", () => {
+    assert.equal(core.saveWebImagesExec('"/opt/MDZip Studio/mdzip-studio" %U'),
+        '"/opt/MDZip Studio/mdzip-studio" --save-web-images %U');
 });
 
 test('a Markdown file is opened under a name ending in .md', () => {
