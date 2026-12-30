@@ -15,6 +15,11 @@ export const FILE_PATH = `${APP_PREFIX}file`;
 export const PREVIEW_SCRIPT = 'preview.js';
 export const MERMAID_SCRIPT = 'mermaid.min.js';
 
+// Where the web images bar's links go. Nothing is served there: the host
+// cancels the move and opens the file in MDZip Studio.
+export const OPEN_IN_STUDIO_PATH = `${APP_PREFIX}open-in-studio`;
+export const SAVE_WEB_IMAGES_PATH = `${APP_PREFIX}save-web-images-in-studio`;
+
 // The page of an archive. A Markdown file's page is at the file's own path,
 // so its relative images resolve against its folder.
 export const MDZ_DOCUMENT_PATH = '/preview.html';
@@ -151,10 +156,11 @@ export function route(preview, decodedPath) {
 /**
  * Where the preview may go. It shows its one page, and the view moves between
  * an archive's documents within it. A link the user clicks to a web page or an
- * email address opens outside the preview; anything else is blocked.
+ * email address opens outside the preview, and the web images bar's links open
+ * the file in MDZip Studio; anything else is blocked.
  * @param {string} uri
  * @param {{origin: string, documentPath: string, userInitiated: boolean}} context
- * @returns {'allow' | 'external' | 'block'}
+ * @returns {'allow' | 'external' | 'studio' | 'studio-save-web-images' | 'block'}
  */
 export function decideNavigation(uri, {origin, documentPath, userInitiated}) {
     const match = /^([a-z][a-z0-9+.-]*):/i.exec(uri);
@@ -166,11 +172,24 @@ export function decideNavigation(uri, {origin, documentPath, userInitiated}) {
         return 'allow';
     if (!userInitiated)
         return 'block';
+    if (uri === origin + OPEN_IN_STUDIO_PATH)
+        return 'studio';
+    if (uri === origin + SAVE_WEB_IMAGES_PATH)
+        return 'studio-save-web-images';
     if (scheme === 'mailto')
         return 'external';
     if ((scheme === 'http' || scheme === 'https') && /^https?:\/\/[^/?#]/i.test(uri))
         return 'external';
     return 'block';
+}
+
+/**
+ * MDZip Studio's launcher command with its option to go straight to saving a
+ * file's web images. Studio versions without it just open the file.
+ * @param {string} exec the Exec line of its .desktop file
+ */
+export function saveWebImagesExec(exec) {
+    return exec.replace(/ (%[fFuU])(?= |$)/, ' --save-web-images $1');
 }
 
 /** HTML-encodes text for an element or an attribute value.

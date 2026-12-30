@@ -18,6 +18,9 @@ import * as core from './core.js';
 Gio._promisify(Gio.File.prototype, 'load_bytes_async', 'load_bytes_finish');
 Gio._promisify(Gio.File.prototype, 'query_info_async', 'query_info_finish');
 
+// DesktopAppInfo is in GioUnix from GLib 2.80, and in Gio before it.
+const {DesktopAppInfo} = await import('gi://GioUnix').then(module => module.default, () => Gio);
+
 const encoder = new TextEncoder();
 const empty = new GLib.Bytes(new Uint8Array(0));
 
@@ -39,6 +42,18 @@ const readCapped = async (file, max, cancellable) => {
     if (bytes.get_size() > max)
         throw new RangeError(core.tooLargeMessage(max));
     return bytes;
+};
+
+/** MDZip Studio, as its package registers it, or null.
+ *  @param {boolean} [saveWebImages] started at saving the file's web images */
+const studioApp = (saveWebImages = false) => {
+    const app = DesktopAppInfo.new('mdzip-studio.desktop');
+    if (!app || !saveWebImages)
+        return app;
+    const entry = new GLib.KeyFile();
+    entry.load_from_file(app.get_filename(), GLib.KeyFileFlags.NONE);
+    entry.set_string('Desktop Entry', 'Exec', core.saveWebImagesExec(entry.get_string('Desktop Entry', 'Exec')));
+    return DesktopAppInfo.new_from_keyfile(entry);
 };
 
 /**
@@ -75,6 +90,11 @@ const makePreview = async (file, contentType, origin, cancellable, colorScheme) 
             fileName: name,
             mermaid: origin + core.APP_PREFIX + core.MERMAID_SCRIPT,
             ...(colorScheme ? {colorScheme} : {}),
+            // Studio opens local files.
+            ...(path && studioApp() ? {
+                openInStudio: origin + core.OPEN_IN_STUDIO_PATH,
+                saveWebImages: origin + core.SAVE_WEB_IMAGES_PATH,
+            } : {}),
         };
         return {
             documentPath,
@@ -193,6 +213,8 @@ export function createHost({WebKit, Soup, scriptFolder}) {
             this.host = GLib.uuid_string_random();
             this.origin = `${core.SCHEME}://${this.host}`;
             this.documentPath = null;
+            this.file = null;
+            this.webView = null;
         }
 
         /** Loads the file's preview into the web view.
@@ -204,6 +226,8 @@ export function createHost({WebKit, Soup, scriptFolder}) {
             const preview = await makePreview(file, contentType, this.origin, cancellable, this.colorScheme);
             previews.set(this.host, preview);
             this.documentPath = preview.documentPath;
+            this.file = file;
+            this.webView = webView;
             webView.load_uri(this.origin + core.escapePath(preview.documentPath));
         }
 
@@ -232,10 +256,24 @@ export function createHost({WebKit, Soup, scriptFolder}) {
             decision.ignore();
             if (verdict === 'external')
                 openExternally(uri);
+            else if (verdict === 'studio' || verdict === 'studio-save-web-images')
+                this.openInStudio(verdict === 'studio-save-web-images');
             return true;
         }
 
+        /** Opens the file in MDZip Studio.
+         *  @param {boolean} saveWebImages */
+        openInStudio(saveWebImages) {
+            try {
+                const context = this.webView.get_display().get_app_launch_context();
+                studioApp(saveWebImages)?.launch([this.file], context);
+            } catch (error) {
+                console.warn(`mdzip-preview: failed to open MDZip Studio: ${error}`);
+            }
+        }
+
         close() {
+            this.webView = null;
             previews.delete(this.host);
         }
     }
