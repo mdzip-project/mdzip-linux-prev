@@ -23,6 +23,7 @@ The Linux counterpart of [mdzip-win-prev](https://github.com/mdzip-project/mdzip
 - **A nemo-preview viewer:** a script in `/usr/share/nemo-preview/js/viewers/`, which nemo-preview runs at start, with GTK 3 and WebKit2GTK 4.1. Both previewers share `plugin/mdzip-preview/host.js`, which serves the page, and the page itself.
 - **The same reading view as MDZip Studio:** [`@mdzip/editor`](https://www.npmjs.com/package/@mdzip/editor), shown in a WebKitGTK web view, as the Windows preview does in WebView2.
 - **A thumbnailer:** `thumbnailer/mdzip-thumbnailer`, a Python script that file managers run through `/usr/share/thumbnailers/mdzip.thumbnailer` (checked in GNOME Files, Nemo and KDE's Dolphin). It draws a page with the document's title and author, or its page count in project mode, and MDZip's file icon; when the manifest names a `cover`, the cover fills the page with the title along the bottom. It uses python3-gi and pycairo, with Pango through python3-gi-cairo where that's installed (Studio's `.deb` recommends it) and cairo's own text drawing otherwise. Tests: `python3 thumbnailer/test_thumbnailer.py`.
+- **Search inside `.mdz` files:** a helper for Nemo's content search, and a module for LocalSearch, the indexer behind GNOME Files. See [docs/search.md](docs/search.md).
 - **Archives are read in memory** and served to the web view from memory. Nothing is extracted to a temporary folder, and a document can't reach the network.
 - **Images from the web are never loaded.** Each one shows as a labeled box, and a bar at the top says why. Its two links open the file in MDZip Studio, the second one at saving the images in an `.mdz` file (`--save-web-images`). Without Studio they're plain text.
 - **Shipped in MDZip Studio's `.deb` and `.rpm`,** in `/usr/lib/sushi/plugins-1/`, with the thumbnailer in `/usr/bin` and `/usr/share/thumbnailers`, `.mdz`'s MIME type, `application/vnd.mdzip+zip`, and its icon. The AppImage can't install system files, so it can't include the plugin; installing it for one user, in `~/.local/share/sushi/plugins-1/`, also works.
@@ -42,6 +43,7 @@ The Linux counterpart of [mdzip-win-prev](https://github.com/mdzip-project/mdzip
 ## Documents
 
 - [docs/brief.md](docs/brief.md): the plan, what's known so far, and how to test, in a VM or on a Linux PC.
+- [docs/search.md](docs/search.md): searching inside `.mdz` files, and how to try it.
 - [docs/milestone-1.md](docs/milestone-1.md) to [docs/milestone-4.md](docs/milestone-4.md): what was built and tested, and what was found.
 
 ## License

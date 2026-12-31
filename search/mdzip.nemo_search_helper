@@ -1,0 +1,5 @@
+[Nemo Search Helper]
+TryExec=mdzip-text;
+Exec=mdzip-text %s
+MimeType=application/vnd.mdzip+zip;application/vnd.mdzip;
+Priority=100
