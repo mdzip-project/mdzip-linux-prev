@@ -1,0 +1,7 @@
+[ExtractorRule]
+ModulePath=/usr/lib/mdzip-studio/localsearch-mdzip.so
+MimeTypes=application/vnd.mdzip+zip;application/vnd.mdzip
+FallbackRdfTypes=nfo:TextDocument;
+Graph=tracker:Documents
+# Changed when the module gives other text, so that LocalSearch reads the files again.
+Hash=mdzip-1

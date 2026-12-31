@@ -1,0 +1,105 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: Apache-2.0
+"""The text of an .mdz file, for file managers that search inside files.
+
+    mdzip-text FILE
+
+Prints the manifest's title, description, authors and keywords, then every
+Markdown document in the archive. The archive is read in memory: nothing is
+extracted or written. The same words as on Windows (mdzip-win-prev's
+rust/search) and the Mac (mdzip-mac-prev's MDZipSearch).
+"""
+
+import json
+import os
+import re
+import sys
+import zipfile
+
+MAX_ARCHIVE = 128 * 1024 * 1024
+MAX_MANIFEST = 1024 * 1024
+MAX_DOCUMENT = 16 * 1024 * 1024  # a longer one is left out
+MAX_TOTAL = 64 * 1024 * 1024     # once this much is given, the rest are left out
+MARKDOWN = ('.md', '.markdown')
+# The archive's own files that explain the format, and would make every archive
+# match the same words.
+EXPLAIN = {'readme.md', 'agents.md'}
+
+# An image kept in the text: thousands of letters that mean nothing.
+DATA_URI = re.compile(r'(?<![^\W_])data:[^\s;]{0,60}(?:;[^\s;]{1,60})*?;base64,[A-Za-z0-9+/=%_-]*')
+# The underscores around a word, not those inside one.
+MARKS = re.compile(r'(?<![^\W_])_|_(?![^\W_])')
+CONTROLS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufeff]')
+
+
+def read_capped(archive, info, cap):
+    if info.file_size > cap:
+        return None
+    with archive.open(info) as entry:
+        data = entry.read(cap + 1)
+    return data.decode('utf-8', 'replace') if len(data) <= cap else None
+
+
+def strings(value, nested=False):
+    """A string, an author's name, or a list of either."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return strings(value.get('name'), True) if isinstance(value.get('name'), str) else []
+    if isinstance(value, list) and not nested:
+        return [text for item in value for text in strings(item, True)]
+    return []
+
+
+def searchable(markdown):
+    return MARKS.sub(' ', CONTROLS.sub(' ', DATA_URI.sub(' ', markdown)))
+
+
+def parts(path):
+    """The archive's text, a part at a time."""
+    if os.path.getsize(path) > MAX_ARCHIVE:
+        return
+    with zipfile.ZipFile(path) as archive:
+        entries = {info.filename: info for info in archive.infolist() if not info.is_dir()}
+        if 'manifest.json' in entries:
+            try:
+                manifest = json.loads(read_capped(archive, entries['manifest.json'], MAX_MANIFEST) or '{}')
+            except (ValueError, RecursionError):
+                manifest = {}
+            if isinstance(manifest, dict):
+                about = [text for name in ('title', 'description', 'author', 'authors', 'keywords')
+                         for text in strings(manifest.get(name))]
+                yield searchable('\n'.join(about))
+        given = 0
+        for name, info in entries.items():
+            if not name.lower().endswith(MARKDOWN) or name.lower() in EXPLAIN:
+                continue
+            if given >= MAX_TOTAL:
+                break
+            try:
+                text = read_capped(archive, info, MAX_DOCUMENT)
+            except Exception:  # a damaged document doesn't hide the others
+                continue
+            if text:
+                given += len(text)
+                yield searchable(text)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print('Usage: mdzip-text FILE', file=sys.stderr)
+        return 2
+    try:
+        for part in parts(sys.argv[1]):
+            sys.stdout.buffer.write(part.encode('utf-8', 'replace') + b'\n')
+        sys.stdout.buffer.flush()
+    except BrokenPipeError:  # the reader has what it wants
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+    except (OSError, zipfile.BadZipFile, ValueError) as error:
+        print(f'mdzip-text: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
