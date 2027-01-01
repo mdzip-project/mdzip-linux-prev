@@ -5,6 +5,7 @@ import ctypes.util
 import glob
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -104,6 +105,27 @@ class Search(unittest.TestCase):
         open(os.path.join(config, 'mdzip-studio', 'search-off'), 'w').close()
         off = script()
         self.assertEqual((off.returncode, off.stdout), (0, b''))
+
+    def test_kde_gets_the_same_words(self):
+        # As KFileMetaData runs it, with this folder's mdzip-text and not the installed one.
+        text = os.path.join(WORK.name, 'mdzip-text')
+        shutil.copy(os.path.join(HERE, 'mdzip-text'), text)
+        os.chmod(text, 0o755)
+        extract = os.path.join(WORK.name, 'extract')
+        with open(os.path.join(HERE, 'kde', 'extract')) as source, open(extract, 'w') as copy:
+            copy.write(source.read().replace('/usr/bin/mdzip-text', text))
+
+        def answer(path):
+            given = json.dumps({'path': path, 'mimetype': 'application/vnd.mdzip+zip'}).encode()
+            return json.loads(subprocess.run(['/usr/bin/python3', '-I', extract], input=given, capture_output=True, timeout=60).stdout)
+
+        path = archive({'index.md': 'Zwölf "Boxen"'}, {'title': 'Kämpfer'}, name='a b $x.mdz')
+        self.assertEqual(answer(path)['properties']['text'].split(), self.title_and(path))
+        bad = answer(os.path.join(WORK.name, 'missing.mdz'))
+        self.assertEqual((bad['status'], bad['properties']), ('Error', {}))
+
+    def title_and(self, path):
+        return run('/usr/bin/python3', '-I', os.path.join(HERE, 'mdzip-text'), path).stdout.decode().split()
 
     def test_not_an_archive(self):
         path = os.path.join(WORK.name, 'broken.mdz')
