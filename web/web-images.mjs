@@ -102,6 +102,7 @@ export function installWebImages(open, saveWebImages) {
 /** List it before any extension that makes image addresses absolute. */
 export const webImages = {
   name: 'preview-web-images',
+  updateColorScheme() {},
   transformHtml(html) {
     if (!/<img\b/i.test(html)) return html;
     const doc = new DOMParser().parseFromString(html, 'text/html');
