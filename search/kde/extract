@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: Apache-2.0
+"""Gives KDE's file search (Baloo) the words in an .mdz file.
+
+A KFileMetaData "external extractor": this folder goes in
+<KF6's libexec folder>/kfilemetadata/externalextractors/. It's given the file's
+path as JSON, and answers in JSON with what mdzip-text says. While search is
+turned off in Studio, mdzip-text says nothing, so neither does this.
+"""
+
+import json
+import subprocess
+import sys
+
+MDZIP_TEXT = '/usr/bin/mdzip-text'
+
+path = json.load(sys.stdin)['path']
+answer = {'properties': {}, 'status': 'OK', 'error': ''}
+try:
+    # KFileMetaData waits 30 seconds for the whole answer.
+    found = subprocess.run([MDZIP_TEXT, path], capture_output=True, timeout=25, check=True)
+    text = found.stdout.decode('utf-8', 'replace')
+    if text.strip():
+        answer['properties'] = {'typeInfo': 'Document', 'text': text}
+except (OSError, subprocess.SubprocessError) as error:
+    answer['status'] = 'Error'
+    answer['error'] = str(error)
+json.dump(answer, sys.stdout)

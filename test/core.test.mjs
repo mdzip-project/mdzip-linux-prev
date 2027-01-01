@@ -35,6 +35,7 @@ test('routes of an archive preview', () => {
     assert.deepEqual(core.route(mdz, '/.mdzip-preview/file'), {kind: 'file'});
     assert.equal(core.route(mdz, '/.mdzip-preview/preview.js').kind, 'script');
     assert.equal(core.route(mdz, '/.mdzip-preview/mermaid.min.js').name, 'mermaid.min.js');
+    assert.equal(core.route(mdz, '/.mdzip-preview/math.min.js').name, 'math.min.js');
     assert.deepEqual(core.route(mdz, '/.mdzip-preview/core.js'), {kind: 'none'});
     // An archive's own images come from the archive, in the page: never the disk.
     assert.deepEqual(core.route(mdz, '/home/kyle/a.png'), {kind: 'none'});
