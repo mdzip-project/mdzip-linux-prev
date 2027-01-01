@@ -16,6 +16,7 @@ There are two parts, since the file managers search in two ways. Neither is in a
 - **Left out:** the root `README.md` and `AGENTS.md`, which explain the format and would make every archive match the same words, and images kept in the text as `data:` addresses.
 - **Limits:** 128 MB for a file, 1 MB for the manifest, 16 MB for a document (a longer one is left out) and 64 MB of text in all. LocalSearch takes 1 MB of text from a file, unless it's set otherwise.
 - **A file they can't read** is still found by its name.
+- **Turned off** for one person, while `~/.config/mdzip-studio/search-off` is there: both then give no words. Studio's Help > System Integration makes the file and removes it, and has LocalSearch read the `.mdz` files it knows again. LocalSearch's sandbox lets the module see it, in 3.8 and 3.11.
 
 `mdzip-text` is Python, as the thumbnailer is. The module is C, since LocalSearch loads a library and lets it start no programs. Its code reads files from anyone, so `search/test_search.py` checks that both give the same words, and runs the module's reader on 20,000 damaged files with the compiler's memory checks on.
 

@@ -94,6 +94,17 @@ class Search(unittest.TestCase):
         path = archive({'long.md': 'word ' * (16 * 1024 * 1024 // 5 + 1), 'z.md': 'short'})
         self.assertEqual(self.words(path), ['short'])
 
+    def test_turned_off(self):
+        path = archive({'index.md': 'words'})
+        config = os.path.join(WORK.name, 'config')
+        os.makedirs(os.path.join(config, 'mdzip-studio'), exist_ok=True)
+        script = lambda: subprocess.run([os.path.join(HERE, 'mdzip-text'), path], capture_output=True, timeout=60,
+                                        env={**os.environ, 'XDG_CONFIG_HOME': config})
+        self.assertEqual(script().stdout.split(), [b'words'])
+        open(os.path.join(config, 'mdzip-studio', 'search-off'), 'w').close()
+        off = script()
+        self.assertEqual((off.returncode, off.stdout), (0, b''))
+
     def test_not_an_archive(self):
         path = os.path.join(WORK.name, 'broken.mdz')
         with open(path, 'wb') as file:

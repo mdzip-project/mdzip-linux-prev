@@ -85,10 +85,19 @@ def parts(path):
                 yield searchable(text)
 
 
+def turned_off():
+    """Whether this person turned it off, in Studio's Help > System Integration.
+    The LocalSearch module looks for the same file."""
+    config = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+    return os.path.exists(os.path.join(config, 'mdzip-studio', 'search-off'))
+
+
 def main():
     if len(sys.argv) != 2:
         print('Usage: mdzip-text FILE', file=sys.stderr)
         return 2
+    if turned_off():
+        return 0
     try:
         for part in parts(sys.argv[1]):
             sys.stdout.buffer.write(part.encode('utf-8', 'replace') + b'\n')

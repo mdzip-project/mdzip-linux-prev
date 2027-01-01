@@ -18,8 +18,11 @@ typedef struct GMappedFile GMappedFile;
 typedef struct TrackerExtractInfo TrackerExtractInfo;
 typedef struct TrackerResource TrackerResource;
 
+extern char *g_build_filename(const char *first, ...);
 extern char *g_file_get_path(GFile *file);
+extern gboolean g_file_test(const char *path, int test);
 extern void g_free(void *memory);
+extern const char *g_get_user_config_dir(void);
 extern void g_object_unref(void *object);
 extern GMappedFile *g_mapped_file_new(const char *path, gboolean writable, GError **error);
 extern size_t g_mapped_file_get_length(GMappedFile *file);
@@ -37,6 +40,15 @@ extern void tracker_extract_info_set_resource(TrackerExtractInfo *info, TrackerR
 
 #define MAX_FILE (128u << 20) /* a larger file is found by its name */
 
+/* Whether this person turned it off, in Studio's Help > System Integration. mdzip-text looks for the
+ * same file. */
+static gboolean turned_off(void) {
+    char *path = g_build_filename(g_get_user_config_dir(), "mdzip-studio", "search-off", NULL);
+    gboolean off = g_file_test(path, 1 << 4 /* G_FILE_TEST_EXISTS */);
+    g_free(path);
+    return off;
+}
+
 __attribute__((visibility("default")))
 gboolean tracker_extract_get_metadata(TrackerExtractInfo *info, GError **error) {
     char *path = g_file_get_path(tracker_extract_info_get_file(info));
@@ -50,7 +62,7 @@ gboolean tracker_extract_get_metadata(TrackerExtractInfo *info, GError **error) 
     Text title = {0}, text = {0};
     size_t size = g_mapped_file_get_length(file);
     int max = tracker_extract_info_get_max_text(info);
-    if (size <= MAX_FILE && max > 0) {
+    if (size <= MAX_FILE && max > 0 && !turned_off()) {
         mdz_read((const uint8_t *)g_mapped_file_get_contents(file), size, (size_t)max, inflate_entry, &title, &text);
     }
     g_mapped_file_unref(file);
