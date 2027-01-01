@@ -68,6 +68,9 @@ const RELATIVE_IMAGE_ATTRIBUTE = 'data-mdz-preview-src';
 
 const relativeImages = {
   name: 'preview-relative-images',
+  // Nothing here depends on the theme. Without this the view draws the whole
+  // document again when the theme changes, and the reader loses their place.
+  updateColorScheme() {},
   sanitize: { addAttr: [RELATIVE_IMAGE_ATTRIBUTE] },
   transformHtml(html, context) {
     if (context.sourceFormat !== 'markdown') return html;
@@ -104,6 +107,7 @@ function cssLength(value) {
 // <img width height align> laid out as MDZip Studio does.
 const htmlImageLayout = {
   name: 'preview-html-image-layout',
+  updateColorScheme() {},
   mount(container) {
     for (const image of container.querySelectorAll('img')) {
       const height = cssLength(image.getAttribute('height'));
