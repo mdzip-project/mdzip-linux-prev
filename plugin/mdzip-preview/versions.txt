@@ -1,2 +1,2 @@
-@mdzip/editor 2.9.0
+@mdzip/editor 2.10.0
 mermaid 12.4.1

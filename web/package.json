@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@mdzip/core-js": "2.3.0",
-    "@mdzip/editor": "2.8.0",
+    "@mdzip/editor": "2.10.0",
     "mermaid": "^12.2.0"
   },
   "devDependencies": {
