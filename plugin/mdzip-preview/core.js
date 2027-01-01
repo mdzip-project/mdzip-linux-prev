@@ -14,6 +14,7 @@ export const APP_PREFIX = '/.mdzip-preview/';
 export const FILE_PATH = `${APP_PREFIX}file`;
 export const PREVIEW_SCRIPT = 'preview.js';
 export const MERMAID_SCRIPT = 'mermaid.min.js';
+export const MATH_SCRIPT = 'math.min.js';
 
 // Where the web images bar's links go. Nothing is served there: the host
 // cancels the move and opens the file in MDZip Studio.
@@ -145,7 +146,7 @@ export function route(preview, decodedPath) {
         return {kind: 'page'};
     if (decodedPath === FILE_PATH)
         return {kind: 'file'};
-    if (decodedPath === APP_PREFIX + PREVIEW_SCRIPT || decodedPath === APP_PREFIX + MERMAID_SCRIPT)
+    if ([PREVIEW_SCRIPT, MERMAID_SCRIPT, MATH_SCRIPT].some(script => decodedPath === APP_PREFIX + script))
         return {kind: 'script', name: decodedPath.slice(APP_PREFIX.length), type: 'text/javascript'};
     if (decodedPath.startsWith(APP_PREFIX) || !preview.hasFolder)
         return {kind: 'none'};
@@ -247,7 +248,7 @@ function schemed(style, colorScheme) {
  * The page the reading view runs in, as on Windows. preview.js reads its
  * settings from the JSON block (a data block, never run).
  * @param {string} title
- * @param {{file: string, fileName: string, mermaid: string, colorScheme?: 'light'|'dark'}} config
+ * @param {{file: string, fileName: string, mermaid: string, math: string, colorScheme?: 'light'|'dark'}} config
  *   colorScheme, when set, replaces the web view's own light or dark setting
  * @param {string} scriptUrl
  */

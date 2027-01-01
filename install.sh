@@ -43,7 +43,7 @@ if $nemo; then
         sudo install -m 644 "$here/nemo/mdzip.js" "$viewers/"
         sudo install -d "$files"
         sudo install -m 644 "$shared/core.js" "$shared/host.js" \
-            "$shared/preview.js" "$shared/mermaid.min.js" "$files/"
+            "$shared/preview.js" "$shared/mermaid.min.js" "$shared/math.min.js" "$files/"
     fi
 else
     plugins="$data/sushi/plugins-1"
@@ -57,7 +57,7 @@ else
         # and the plugin's own modules go in the mdzip-preview folder beside it.
         cp "$here/plugin/mdzip-preview.js" "$plugins/"
         cp "$shared/core.js" "$shared/host.js" "$shared/preview.js" \
-           "$shared/mermaid.min.js" "$shared/sushi50.js" "$plugins/mdzip-preview/"
+           "$shared/mermaid.min.js" "$shared/math.min.js" "$shared/sushi50.js" "$plugins/mdzip-preview/"
         # Sushi 50 and earlier read viewers only from here; Sushi 51 ignores it.
         mkdir -p "$data/sushi/viewers"
         cp "$here/sushi-viewers/mdzip.js" "$data/sushi/viewers/"

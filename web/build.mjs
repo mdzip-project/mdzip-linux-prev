@@ -21,8 +21,22 @@ await build({
   minify: true,
   legalComments: 'none',
   // The mermaid extension's own import('mermaid') is never used: the page
-  // passes loadMermaid, which loads mermaid.min.js on demand.
-  external: ['mermaid'],
+  // passes loadMermaid, which loads mermaid.min.js on demand. The math
+  // extension's import is the same, with loadMath and math.min.js.
+  external: ['mermaid', './math-library.js'],
+  logLevel: 'warning',
+});
+
+// KaTeX with its styles and fonts, for documents with a formula.
+await build({
+  entryPoints: [path.join(here, 'node_modules', '@mdzip', 'editor', 'dist', 'math-library.js')],
+  outfile: path.join(out, 'math.min.js'),
+  bundle: true,
+  format: 'iife',
+  globalName: 'mdzipMath',
+  target: 'es2020',
+  minify: true,
+  legalComments: 'inline',
   logLevel: 'warning',
 });
 
@@ -34,6 +48,6 @@ fs.copyFileSync(
 const editor = JSON.parse(fs.readFileSync(path.join(here, 'node_modules', '@mdzip', 'editor', 'package.json'), 'utf8'));
 const mermaid = JSON.parse(fs.readFileSync(path.join(here, 'node_modules', 'mermaid', 'package.json'), 'utf8'));
 fs.writeFileSync(path.join(out, 'versions.txt'), `@mdzip/editor ${editor.version}\nmermaid ${mermaid.version}\n`);
-for (const file of ['preview.js', 'mermaid.min.js']) {
+for (const file of ['preview.js', 'mermaid.min.js', 'math.min.js']) {
   console.log(`${file}: ${(fs.statSync(path.join(out, file)).size / 1024).toFixed(0)} KB`);
 }

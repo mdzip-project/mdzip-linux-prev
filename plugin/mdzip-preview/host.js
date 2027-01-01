@@ -89,6 +89,7 @@ const makePreview = async (file, contentType, origin, cancellable, colorScheme) 
             file: origin + core.FILE_PATH,
             fileName: name,
             mermaid: origin + core.APP_PREFIX + core.MERMAID_SCRIPT,
+            math: origin + core.APP_PREFIX + core.MATH_SCRIPT,
             ...(colorScheme ? {colorScheme} : {}),
             // Studio opens local files.
             ...(path && studioApp() ? {
@@ -117,7 +118,7 @@ const makePreview = async (file, contentType, origin, cancellable, colorScheme) 
 /**
  * The previewer's side of the preview, for one WebKit.
  * @param {{WebKit: any, Soup: any, scriptFolder: Gio.File}} options
- *   scriptFolder holds the page's scripts, preview.js and mermaid.min.js
+ *   scriptFolder holds the page's scripts, preview.js, mermaid.min.js and math.min.js
  */
 export function createHost({WebKit, Soup, scriptFolder}) {
     /** Open previews, by host name. @type {Map<string, Preview>} */
